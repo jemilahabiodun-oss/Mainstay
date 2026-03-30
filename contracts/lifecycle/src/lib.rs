@@ -69,6 +69,13 @@ const DEFAULT_DECAY_INTERVAL: u64 = 2592000; // 30 days in seconds
 const DEFAULT_ELIGIBILITY_THRESHOLD: u32 = 50;
 const DEFAULT_MAX_NOTES_LENGTH: u32 = 256;
 
+const EVENT_INIT: Symbol = symbol_short!("INIT");
+const EVENT_MAINT: Symbol = symbol_short!("MAINT");
+const EVENT_DECAY: Symbol = symbol_short!("DECAY");
+const EVENT_RST_SCR: Symbol = symbol_short!("RST_SCR");
+const EVENT_REG_AST: Symbol = symbol_short!("REG_AST");
+const EVENT_REG_ENG: Symbol = symbol_short!("REG_ENG");
+
 fn history_key(asset_id: u64) -> (Symbol, u64) {
     (symbol_short!("HIST"), asset_id)
 }
