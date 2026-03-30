@@ -1154,12 +1154,17 @@ impl Lifecycle {
             panic_with_error!(&env, ContractError::UnauthorizedAdmin);
         }
 
+        let previous_score: u32 = env
+            .storage()
+            .persistent()
+            .get(&score_key(asset_id))
+            .unwrap_or(0u32);
         env.storage().persistent().set(&score_key(asset_id), &0u32);
         env.storage().persistent().extend_ttl(&score_key(asset_id), 518400, 518400);
 
         env.events().publish(
             (EVENT_RST_SCR, asset_id),
-            (admin, env.ledger().timestamp()),
+            (admin, env.ledger().timestamp(), previous_score),
         );
     }
 
@@ -2822,6 +2827,39 @@ mod tests {
         // Admin resets the score
         client.reset_score(&admin, &asset_id);
         assert_eq!(client.get_collateral_score(&asset_id), 0);
+    }
+
+    #[test]
+    fn test_reset_score_event_contains_previous_score() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let (client, asset_registry_client, engineer_registry_client, admin) = setup(&env, 0);
+        let asset_id = register_asset(&env, &asset_registry_client);
+        let engineer = register_engineer(&env, &engineer_registry_client);
+
+        // ENGINE = 10 pts
+        client.submit_maintenance(
+            &asset_id,
+            &symbol_short!("ENGINE"),
+            &String::from_str(&env, ""),
+            &engineer,
+        );
+        let previous_score = client.get_collateral_score(&asset_id);
+        assert_eq!(previous_score, 10);
+
+        client.reset_score(&admin, &asset_id);
+
+        let events = env.events().all();
+        let (_, topics, data) = events.last().unwrap();
+
+        let t0: Symbol = topics.get(0).unwrap().try_into_val(&env).unwrap();
+        let t1: u64 = topics.get(1).unwrap().try_into_val(&env).unwrap();
+        assert_eq!(t0, EVENT_RST_SCR);
+        assert_eq!(t1, asset_id);
+
+        let (_, _, ev_prev): (Address, u64, u32) = data.try_into_val(&env).unwrap();
+        assert_eq!(ev_prev, previous_score);
     }
 
     #[test]
