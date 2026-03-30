@@ -1305,9 +1305,6 @@ mod tests {
         let env = Env::default();
         env.mock_all_auths();
 
-        let engineer = Address::generate(&env);
-        // Fill to cap
-for _ in 0..3 {
         let (client, asset_registry_client, engineer_registry_client, _) = setup(&env, 3);
         let asset_id = register_asset(&env, &asset_registry_client);
         let engineer = register_engineer(&env, &engineer_registry_client);
@@ -2447,7 +2444,7 @@ for _ in 0..3 {
         client.batch_submit_maintenance(&asset_id, &records, &engineer);
 
         // Verify engineer history contains asset_id only once
-        let history = client.get_engineer_history(&engineer);
+        let history = client.get_engineer_maintenance_history(&engineer);
         let asset_count = history.iter().filter(|&id| *id == asset_id).count();
         assert_eq!(asset_count, 1);
     }
@@ -2854,9 +2851,14 @@ for _ in 0..3 {
 
         client.reset_score(&admin, &asset_id);
 
-        // Unknown type = 3
-        client.submit_maintenance(&asset_id, &symbol_short!("UNKNOWN"), &String::from_str(&env, ""), &engineer);
-        assert_eq!(client.get_collateral_score(&asset_id), 3);
+        // Unknown type is rejected with InvalidTaskType
+        let result = client.try_submit_maintenance(&asset_id, &symbol_short!("UNKNOWN"), &String::from_str(&env, ""), &engineer);
+        assert_eq!(
+            result,
+            Err(Ok(soroban_sdk::Error::from_contract_error(
+                ContractError::InvalidTaskType as u32,
+            ))),
+        );
     }
 
     #[test]

@@ -17,6 +17,8 @@ pub enum ContractError {
     InvalidCredentialHash = 7,
     Paused = 8,
     CredentialRevoked = 9,
+    EngineerAlreadyRegistered = 10,
+    IssuerNotFound = 11,
 }
 
 #[contracttype]
@@ -408,6 +410,15 @@ impl EngineerRegistry {
             .persistent()
             .get(&issuer_engineers_key(&issuer))
             .unwrap_or(Vec::new(&env))
+    }
+
+    /// Get the number of engineers credentialed by a specific issuer.
+    pub fn get_engineer_count_by_issuer(env: Env, issuer: Address) -> u32 {
+        env.storage()
+            .persistent()
+            .get::<_, Vec<Address>>(&issuer_engineers_key(&issuer))
+            .map(|v| v.len())
+            .unwrap_or(0)
     }
 
     /// Propose a new admin. The new admin must call `accept_admin` to complete the transfer.
